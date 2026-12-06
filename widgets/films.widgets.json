@@ -1,0 +1,43 @@
+{
+  "definitions": [
+    {
+      "widgets": {
+        "films": { "type": "collection", "title": "Фильмы", "collection": "films" }
+      },
+      "sources": {
+        "films": { "adapter": "http", "endpoint": "https://prostodot.github.io/space-catalog/films.json" }
+      },
+      "actions": {
+        "load": { "steps": [{ "type": "load", "source": "films", "target": "films" }] }
+      },
+      "collections": {
+        "films": {
+          "title": "Фильмы",
+          "key": ["id"],
+          "load": "load",
+          "value": { "$ref": "data.films" },
+          "record": { "title": "title" },
+          "fields": [
+            { "name": "title", "title": "Фильм", "type": "string" },
+            { "name": "year", "title": "Год", "type": "number" },
+            {
+              "name": "video",
+              "title": "Видео",
+              "type": "string",
+              "href": { "$ref": "event.record.url" },
+              "embed": { "$ref": "event.record.embed" },
+              "linkLabel": "Открыть на RUTUBE"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "widgets": [
+    {
+      "title": "Фильмы",
+      "source": { "type": "declaration", "definition": 0, "widget": "films" },
+      "size": { "w": 10, "h": 5 }
+    }
+  ]
+}

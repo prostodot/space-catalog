@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
@@ -39,5 +39,6 @@ await mkdir(output, { recursive: true });
 await Promise.all([
   writeFile(join(output, "widgets.json"), `${JSON.stringify(records, null, 2)}\n`),
   writeFile(join(output, "store.widgets.json"), `${JSON.stringify(store, null, 2)}\n`),
+  copyFile(new URL("../data/films.json", import.meta.url), join(output, "films.json")),
 ]);
 console.log(storeLink);

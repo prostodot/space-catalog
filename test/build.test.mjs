@@ -21,7 +21,7 @@ test("publishes a collection of share links and an importable store widget", asy
   t.after(() => rm(output, { recursive: true, force: true }));
   const build = fileURLToPath(new URL("../scripts/build.mjs", import.meta.url));
   const link = execFileSync(process.execPath, [build, output], { encoding: "utf8" }).trim();
-  assert.deepEqual((await readdir(output)).sort(), ["store.widgets.json", "widgets.json"]);
+  assert.deepEqual((await readdir(output)).sort(), ["films.json", "store.widgets.json", "widgets.json"]);
 
   const store = await json(join(output, "store.widgets.json"));
   assert.deepEqual(configurationFromLink(link), store);
@@ -30,6 +30,19 @@ test("publishes a collection of share links and an importable store widget", asy
   assert.deepEqual(store.definitions[0].collections.catalog.fields.at(-1).href, { $ref: "event.record.importUrl" });
 
   const records = await json(join(output, "widgets.json"));
+  const films = configurationFromLink(records.find(({ id }) => id === "films").importUrl);
+  assert.equal(films.definitions[0].sources.films.endpoint, "https://prostodot.github.io/space-catalog/films.json");
+  const selection = await json(join(output, "films.json"));
+  const film = selection.find(({ title }) => title === "Любовь и голуби");
+  assert.ok(film);
+  const field = films.definitions[0].collections.films.fields.find(({ name }) => name === "video");
+  for (const [binding, expected] of [
+    [field.href, "https://rutube.ru/video/68781d890618ea50933ec020fd5060bf/"],
+    [field.embed, "https://rutube.ru/play/embed/68781d890618ea50933ec020fd5060bf/"],
+  ]) {
+    assert.match(binding.$ref, /^event\.record\.[\w]+$/);
+    assert.equal(film[binding.$ref.split(".").at(-1)], expected);
+  }
   assert.ok(records.length >= 2);
   assert.equal(new Set(records.map(({ id }) => id)).size, records.length);
   const sales = records.find(({ id }) => id === "sales");
