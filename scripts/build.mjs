@@ -6,7 +6,21 @@ const appsAddress = "https://prostodot.github.io/releases/space-web/";
 const output = process.argv[2] ?? "dist";
 const readJson = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
 
-function importLink(configuration) {
+function checkScreens(configuration) {
+  if (configuration.format === "prosto-app") {
+    const { screens, modules, lock } = configuration;
+    if (configuration.version !== 1 || !Array.isArray(screens) || !screens.length ||
+        screens.length > 32 || new Set(screens).size !== screens.length ||
+        !Array.isArray(modules) || modules.length > 128 || !lock ||
+        !modules.every(m => typeof m?.id === "string" && m.id.trim()) ||
+        new Set(modules.map(m => m.id)).size !== modules.length ||
+        !screens.every(id => modules.some(m => m.id === id)) ||
+        !modules.every(m => typeof m.version === "string" && m.version.trim() &&
+          Object.hasOwn(lock, m.id) && lock[m.id]?.version === m.version &&
+          /^[0-9a-f]{64}$/.test(lock[m.id].sha256)))
+      throw Error("Проверьте экраны и версии модулей приложения.");
+    return;
+  }
   if (!Array.isArray(configuration.widgets) || configuration.widgets.length === 0)
     throw new Error("Конфигурация должна содержать хотя бы один виджет.");
   for (const { source } of configuration.widgets) {
@@ -15,6 +29,9 @@ function importLink(configuration) {
     if (source?.type !== "declaration" || !declarations || !Object.hasOwn(declarations, source.widget))
       throw new Error(`Конфигурация ссылается на неизвестную декларацию: ${source?.widget}`);
   }
+}
+function importLink(configuration) {
+  checkScreens(configuration);
   const json = JSON.stringify(configuration);
   if (Buffer.byteLength(json) > 1024 * 1024)
     throw new Error("Конфигурация слишком большая для ссылки импорта.");

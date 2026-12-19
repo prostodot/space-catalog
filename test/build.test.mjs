@@ -70,3 +70,21 @@ test("refuses to publish a link to a missing widget declaration", async (t) => {
   );
   assert.deepEqual((await readdir(project)).sort(), ["entries.json", "scripts", "store.widgets.json"]);
 });
+
+test("keeps a portable application intact in a catalog link", async t => {
+  const project = await mkdtemp(join(tmpdir(), "prosto-catalog-app-"));
+  t.after(() => rm(project, { recursive: true, force: true }));
+  for (const dir of ["scripts", "widgets", "data"]) await mkdir(join(project, dir));
+  for (const file of ["scripts/build.mjs", "store.widgets.json", "data/films.json"])
+    await copyFile(new URL("../" + file, import.meta.url), join(project, file));
+  await writeFile(join(project, "entries.json"), JSON.stringify([{id:"coffee", title:"Заказы"}]));
+  const app=await json(new URL("./fixtures/coffee.json",import.meta.url));
+  await writeFile(join(project, "widgets/coffee.widgets.json"),JSON.stringify(app));
+  execFileSync(process.execPath,[join(project,"scripts/build.mjs"),join(project,"dist")]);
+  const [entry]=await json(join(project,"dist/widgets.json"));
+  assert.deepEqual(configurationFromLink(entry.importUrl),app);
+  delete app.modules[0].version;
+  delete app.lock[app.modules[0].id].version;
+  await writeFile(join(project, "widgets/coffee.widgets.json"),JSON.stringify(app));
+  assert.throws(() => execFileSync(process.execPath,[join(project,"scripts/build.mjs"),join(project,"dist")],{stdio:"pipe"}),/версии модулей/);
+});
